@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 232" width="1080" height="232" role="img" aria-labelledby="title desc">
+  <title id="title">czdb-rs · Rust + WebAssembly</title>
+  <desc id="desc">A dotted IP route crosses a folded map to a coral location pin.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".32">
+      <stop stop-color="#101d32"/><stop offset="1" stop-color="#113d49"/>
+    </linearGradient>
+    <linearGradient id="coral" x2=".25" y2="1">
+      <stop stop-color="#ffb66c"/><stop offset="1" stop-color="#ff624e"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#73e7df" opacity=".2"/>
+    </pattern>
+    <clipPath id="map">
+      <path d="M608 79 720 47 826 83 959 48 987 161 832 202 716 163 570 203Z"/>
+    </clipPath>
+    <g id="node">
+      <circle r="11" fill="#112c40" stroke="#88ffde" stroke-width="2"/>
+      <circle r="4" fill="#88ffde"/>
+    </g>
+  </defs>
+  <rect width="1080" height="232" rx="20" fill="url(#bg)"/>
+  <rect width="1080" height="232" rx="20" fill="url(#grid)"/>
+  <g font-family="Consolas, monospace" font-weight="bold">
+    <text x="62" y="131" fill="#f8fbfa" font-size="100" letter-spacing="-5">czdb<tspan fill="#ff946c">-rs</tspan></text>
+    <text x="68" y="175" fill="#93ebda" font-size="18" letter-spacing="3">RUST + WEBASSEMBLY</text>
+  </g>
+  <g clip-path="url(#map)">
+    <path fill="#207575" d="M550 30H999V210H550Z"/>
+    <path fill="#195661" d="M720 47 826 83 832 202 716 163Z"/>
+    <path fill="#26827d" d="M826 83 959 48 987 161 832 202Z"/>
+    <path d="M621 70 660 101 693 92 697 58M847 148 933 126 962 166 873 205Z" fill="#49a683"/>
+    <path d="M590 125 720 87 828 122 975 83M580 170 716 130 831 169 993 126M623 203 654 63M684 184 699 47M751 182 753 55M800 204 795 67M876 202 859 69M939 189 906 48" stroke="#a6f5d7" stroke-opacity=".42" stroke-width="3" fill="none"/>
+    <path d="M575 150 717 108 829 146 995 101M714 178 722 39M833 209 825 64" fill="none" stroke="#cff7dd" stroke-opacity=".72" stroke-width="5"/>
+    <path d="M749 33C817 86 731 122 792 151S901 146 911 216" fill="none" stroke="#143f58" stroke-width="21"/>
+    <path d="M749 33C817 86 731 122 792 151S901 146 911 216" fill="none" stroke="#52bdde" stroke-width="10"/>
+  </g>
+  <path d="M608 79 720 47 826 83 959 48 987 161 832 202 716 163 570 203Z" fill="none" stroke="#91ebd9" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M474 144C535 144 494 69 552 69S602 151 654 151 684 88 744 112 822 167 883 135" fill="none" stroke="#fff3c8" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>
+  <use href="#node" x="474" y="144"/>
+  <use href="#node" x="552" y="69"/>
+  <use href="#node" x="654" y="151"/>
+  <ellipse cx="883" cy="135" rx="26" ry="8" fill="#093447" stroke="#ffdfb5" stroke-width="2"/>
+  <path d="M883 135C876 125 840 88 840 66A43 43 0 1 1 926 66C926 88 891 125 883 135Z" fill="url(#coral)" stroke="#ffd199" stroke-width="2"/>
+  <circle cx="883" cy="66" r="17" fill="#142f42" stroke="#ffdaa6" stroke-width="5"/>
+</svg>

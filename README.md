@@ -1,174 +1,137 @@
-# czdb-rs
+<p align="center">
+  <img src="./docs/banner.svg" alt="czdb-rs · Rust + WebAssembly" width="100%">
+</p>
 
-<p align="center">中文文档 | <a href="./README_EN.md">English Documentation</a></p>
+<h1 align="center">纯真 IP 库社区版 · Rust 开源查询库</h1>
 
+<p align="center">
+  <strong>IP地址位置数据由<a href="https://www.cz88.net">纯真CZ88</a>提供支持</strong>
+</p>
 
-基于 Rust 实现的高性能 CZDB IP 地理位置查询库，支持 WASM。
+<p align="center">
+  <a href="https://www.cz88.net/geo-public"><img src="https://img.shields.io/badge/CZ88-Community-11776e?style=flat-square" alt="CZ88 Community Edition"></a>
+  <a href="https://crates.io/crates/czdb-rs"><img src="https://img.shields.io/crates/v/czdb-rs?style=flat-square&amp;logo=rust&amp;color=bd5232" alt="crates.io"></a>
+  <a href="https://www.npmjs.com/package/czdb-rs"><img src="https://img.shields.io/npm/v/czdb-rs?style=flat-square&amp;logo=npm&amp;color=bd3841" alt="npm"></a>
+  <a href="https://docs.rs/czdb-rs"><img src="https://img.shields.io/badge/docs.rs-API-3465a0?style=flat-square" alt="docs.rs"></a>
+  <a href="https://github.com/isTrih/czdb-rs/blob/main/LICENSE.txt"><img src="https://img.shields.io/badge/license-Apache--2.0-11776e?style=flat-square" alt="Apache-2.0"></a>
+</p>
 
-## 特点
+<p align="center">
+  <a href="https://www.cz88.net/geo-public"><strong>申请纯真社区版</strong></a> · <a href="#性能测试">性能测试</a> · <a href="#快速开始">快速开始</a> · <a href="https://github.com/isTrih/czdb-rs/blob/main/README_EN.md">English</a>
+</p>
 
-- IP 地理位置查询
-- 支持 IPv4 和 IPv6 地址
-- 简单易用的 API
-- 两种搜索模式：Memory（最快）和 BTree（低内存）
+## 从 QQWry 到 CZDB，感谢纯真二十多年的坚持
 
-## 性能
+很多开发者第一次查一个 IP 属于哪个城市、哪家运营商，用的就是纯真 IP 库。二十多年里，文件格式变了，大家一起纠错、一起受益的习惯延续了下来。
 
-### Rust (原生)
+[纯真自 2005 年起免费发布 IP 库](https://www.cz88.net/help/community)。一条宽带线路换了运营商，一段 IP 的归属地发生了变化，熟悉当地网络的用户就能把线索反馈给纯真。今天，[纯真社区版](https://www.cz88.net/geo-public)仍在**每周更新**。感谢纯真团队长期整理和发布数据，也感谢每一位提交过纠错的用户。
 
-**Release 模式基准测试 (5485 IPv4 / 2010 IPv6 查询):**
+纯真还公开了[多种语言的 CZDB 解析程序](https://www.cz88.net/help/community)。我们写 `czdb-rs`，希望 Rust 开发者也能方便地用上这份数据。加载一次 CZDB 文件，就可以在本地反复查询 IPv4 或 IPv6。Node.js 和 Bun 通过 WebAssembly 调用同一套 Rust 实现，查询时无需把 IP 发给远程服务。
 
-| 序号 | 名称               | 模式    | 总时间 (ms) | 平均时间 (ms) | 查询数 |
-|-----|--------------------|--------|-------------|---------------|-------|
-| 1   | Rust IPv4          | Memory | 1.46        | 0.0003        | 5485  |
-| 2   | Rust IPv4 BTree    | BTree  | 1.65        | 0.0003        | 5485  |
-| 3   | Rust IPv6          | Memory | 0.43        | 0.0002        | 2010  |
-| 4   | Rust IPv6 BTree    | BTree  | 0.48        | 0.0002        | 2010  |
+### 哪个版本适合你？
 
-### Node.js (WASM)
+| | [纯真社区版](https://www.cz88.net/geo-public) · 本项目适配 | [纯真商业版](https://www.cz88.net/price) |
+| --- | --- | --- |
+| 使用场景 | 个人学习、课程演示、学术研究、非商用原型 | 商业 App、SaaS、广告投放等生产场景 |
+| 数据与支持 | 社区参与纠错，无商业级精度及售后保障 | 专业团队维护，可按产品选择区县、街道等精度及售后支持 |
+| 获取方式 | 申请免费授权，下载 IPv4 / IPv6 离线 CZDB 文件 | 按业务需要购买离线库或在线 API |
 
-**基准测试结果 (5485 IPv4 / 2010 IPv6 查询):**
+> **代码与数据分别授权。** `czdb-rs` 是第三方开源项目，[Apache-2.0](https://github.com/isTrih/czdb-rs/blob/main/LICENSE.txt) 仅适用于项目代码。数据库与密钥请按[纯真社区版授权说明](https://www.cz88.net/geo-public)自行申请并按要求署名。根据[纯真官方指引](https://www.cz88.net/faq)，请勿将社区版直接作为商业数据库用于上线产品，商用请向纯真确认授权并选购相应产品。
 
-| 序号 | 名称               | 模式    | 总时间 (ms) | 平均时间 (us) | 查询数 |
-|-----|--------------------|--------|-------------|---------------|-------|
-| 1   | WASM IPv4          | Memory | 8.75        | 1.60          | 5485  |
-| 2   | WASM IPv4 BTree    | BTree  | 3.36        | 0.60          | 5485  |
-| 3   | WASM IPv6          | Memory | 1.51        | 0.80          | 2010  |
-| 4   | WASM IPv6 BTree    | BTree  | 1.22        | 0.60          | 2010  |
+## 性能测试
 
-### 与原生 czdb 库对比
+下面是仓库记录的 Rust Release 历史成绩。每个数字都是**整批 IP 的总耗时**，包含查询、结果格式化和缓冲写入，不含数据库初始化。
 
-| 序号 | 名称               | 模式    | 总时间 (ms) | 平均时间 (us) | 查询数 |
-|-----|--------------------|--------|-------------|---------------|-------|
-| 1   | czdb-rs (WASM)     | Memory | 8.75        | 1.60          | 5485  |
-| 2   | 原生 czdb          | Memory | 26.66       | 4.90          | 5485  |
+| 地址类型 | 查询次数 | Memory | BTree |
+| :--- | ---: | ---: | ---: |
+| IPv4 | 5,485 | **1.46 ms** | 1.65 ms |
+| IPv6 | 2,010 | **0.43 ms** | 0.48 ms |
 
-**czdb-rs 在 WASM 模式下比原生 czdb 库快 3 倍!**
+仓库还记录了 WASM 默认模式的整批用时，IPv4 为 **8.75 ms**，IPv6 为 **1.51 ms**。两套脚本的计时范围不同，原始记录也未注明硬件和数据库版本，数据仅供参考。
 
-**性能提示：**
-- 请尽量使用单例来查询，避免每次查询都初始化 DbSearcher，这会带来性能瓶颈。
-- BTree 模式查询时不是线程安全的，请避免在多线程环境下的并发访问。
+可用仓库中的 [IPv4 样本](https://github.com/isTrih/czdb-rs/blob/main/tests/IPV4.txt)和 [IPv6 样本](https://github.com/isTrih/czdb-rs/blob/main/tests/IPV6.txt)在自己的机器上[复测](#本地验证)。
 
-## 安装
+## 快速开始
+
+1. 从[纯真社区版](https://www.cz88.net/geo-public)获取数据库和配套密钥。示例从当前工作目录的 `czdb/` 下读取文件。
+2. 将密钥设为环境变量 `CZDB_SECRET`，避免把密钥写入源码或提交到仓库。
+3. 按地址类型创建查询器并复用。双栈应用需要分别加载两个文件。
+
+| 地址类型 | 文件路径 | 查询示例 |
+| --- | --- | --- |
+| IPv4 | `czdb/cz88_public_v4.czdb` | `8.8.8.8` |
+| IPv6 | `czdb/cz88_public_v6.czdb` | `2001:4860:4860::8888` |
 
 ### Rust
-
-在 `Cargo.toml` 中添加：
-
-```toml
-[dependencies]
-czdb-rs = "0.1.1"
-```
-或者
 
 ```bash
 cargo add czdb-rs
 ```
 
-### Node.js (WASM)
-
-```bash
-npm install czdb-rs
-# 或
-bun add czdb-rs
-```
-
-## 快速开始
-
-### Rust
-
 ```rust
-use czdb_rs::searcher::{DbSearcher, SearchMode};
+use czdb_rs::searcher::DbSearcher;
+use std::{env, fs};
 
-fn main() {
-    let key = "YOUR_CZDB_KEY";
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let key = env::var("CZDB_SECRET")?;
+    let data = fs::read("czdb/cz88_public_v4.czdb")?;
+    let db = DbSearcher::new(data, &key)?;
 
-    // 创建搜索器（默认 Memory 模式 - 最快）
-    let db_data = std::fs::read("cz88_public_v4.czdb").expect("读取数据库失败");
-    let searcher = DbSearcher::new(db_data, key).expect("初始化搜索器失败");
-
-    let ip = "8.8.8.8";
-    match searcher.search(ip) {
-        Ok(region) => println!("{}: {}", ip, region),
-        Err(e) => println!("错误: {}", e),
+    for ip in ["8.8.8.8", "1.1.1.1"] {
+        println!("{ip}\t{}", db.search(ip)?);
     }
+    Ok(())
 }
 ```
 
-### JavaScript / TypeScript
-
-```typescript
-import { CzdbSearcher } from 'czdb-rs';
-import * as fs from 'fs';
-
-const key = "YOUR_CZDB_KEY";
-const dbData = fs.readFileSync("cz88_public_v4.czdb");
-
-// Memory 模式（默认，最快）
-const searcher = new CzdbSearcher(dbData, key);
-
-// 或 BTree 模式：0 = Memory，1 = BTree
-const searcherBTree = new CzdbSearcher(dbData, key, 1);
-
-const ip = "8.8.8.8";
-const region = searcher.search(ip);
-console.log(`${ip}: ${region}`);
-```
-
-## 配置
-
-### 构造函数参数
-
-| 参数 | 说明 |
-|-----|------|
-| `data` | 数据库文件内容 (Uint8Array/Vec<u8>) |
-| `key` | 加密密钥 |
-| `mode` | 搜索模式（可选）：0 = Memory，1 = BTree |
-
-数据库文件和密钥可从 [www.cz88.net](https://www.cz88.net) 获取。
-
-## 模式选择
-
-**批量查询：** 建议使用 Memory 模式。Memory 模式会将整个数据库加载到内存中，从而在处理大量查询时显著提高查询速度。虽然会增加内存使用，但能大幅提升批量处理效率。
-
-**少量查询：** 如果每个请求只查询少量 IP 地址，使用 BTree 模式更合适。BTree 模式不需要将整个数据库加载到内存中，适用于处理少量查询请求，可减少内存使用，同时保持良好的查询性能。
-
-## 基准测试
-
-### Rust
+### Node.js / Bun · WebAssembly
 
 ```bash
-# Release 模式基准测试
-cargo test --release --test bench_rust -- --nocapture
+npm install czdb-rs
+# bun add czdb-rs
 ```
 
-### Node.js
+```js
+import { readFileSync } from "node:fs";
+import { CzdbSearcher } from "czdb-rs";
 
-```bash
-# 安装依赖
-cd npm-test
-bun install
+const key = process.env.CZDB_SECRET;
+if (!key) throw new Error("CZDB_SECRET is required");
 
-# 运行基准测试
-CZDB_SECRET=your_key bun run bench.ts
+const data = readFileSync("czdb/cz88_public_v4.czdb");
+const db = new CzdbSearcher(data, key);
+try {
+  console.log(db.search("8.8.8.8"));
+  console.log(db.search_batch(["1.1.1.1", "8.8.4.4"]));
+} finally {
+  db.free();
+}
 ```
 
-## 测试
+### 如何处理查询结果
+
+- **命中**时，`search` 返回归属地字符串，字段随数据库而定。仓库样例中，`1.0.1.0` 对应 `中国–福建\t电信`，其中 `\t` 表示制表符。
+- **未命中**时返回 `"Unknown"`。IP 格式错误或地址类型与数据库不匹配时，Rust 返回 `Err`，JavaScript 抛出异常。
+- **批量查询**时，`search_batch` 按输入顺序返回结果，单项查询出错时该项为 `"Error"`。需要具体错误时请逐条调用 `search`。
+
+## 查询模式
+
+两种模式都将完整数据库保留在内存中，区别在于额外构建的索引。
+
+| 模式 | 索引方式 | Rust | JavaScript |
+| --- | --- | --- | --- |
+| Memory（默认） | 为每个 IP 段建立起始地址索引，直接二分查找 | `DbSearcher::new(data, &key)?` | `new CzdbSearcher(data, key)` |
+| BTree | 先查块索引，再在块内二分查找，减少额外索引内存 | `DbSearcher::with_mode(data, &key, SearchMode::BTree)?` | `CzdbSearcher.new_with_mode(data, key, 1)` |
+
+Rust 使用 BTree 时需导入 `czdb_rs::searcher::SearchMode`。JavaScript 可调用 `db.search_mode()` 确认模式，`0` 表示 Memory，`1` 表示 BTree。
+
+## 本地验证
+
+在仓库根目录准备好两份数据库和 `CZDB_SECRET` 后运行以下命令。
 
 ```bash
-# 所有测试
-cargo test
-
-# 功能测试
 cargo test --test test_search
-
-# Rust 基准测试
-cargo test --release --test bench_rust -- --nocapture
-
-# Node.js 基准测试
-cd npm-test && CZDB_SECRET=your_key bun run bench.ts
+cargo test --release --test bench_rust bench_all_modes -- --exact --nocapture
 ```
 
-## 许可证
-
-Apache-2.0 许可证 - 详情请查看 LICENSE 文件。
+基准测试会覆盖 `tests/output/` 下对应的 Rust 结果文件。计时包含查询、格式化和缓冲写入，适合比较同一环境下的整批耗时。
