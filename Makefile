@@ -12,19 +12,16 @@ build-wasm:
 
 # Run Rust tests
 test-rs:
-	@if [ -z "$(CZDB_SECRET)" ]; then echo "Error: CZDB_SECRET is not set"; exit 1; fi
-	cargo test
+	cargo test --release
 
 # Run Rust benchmarks
 bench-rs:
-	@if [ -z "$(CZDB_SECRET)" ]; then echo "Error: CZDB_SECRET is not set"; exit 1; fi
-	cargo test --test bench_rust -- --nocapture
+	cargo test --release --test bench_rust -- --ignored --nocapture
 
 # Run JS/WASM benchmarks
 test-js: build-wasm
-	@if [ -z "$(CZDB_SECRET)" ]; then echo "Error: CZDB_SECRET is not set"; exit 1; fi
-	cd tests/npm-test && bun install
-	bun run tests/npm-test/bench.ts
+	cd npm-test && bun install --frozen-lockfile
+	bun run npm-test/bench.ts
 
 # Run all tests
 test-all: test-rs bench-rs test-js
@@ -33,14 +30,13 @@ test-all: test-rs bench-rs test-js
 clean:
 	cargo clean
 	rm -rf pkg
-	rm -rf tests/output/*
 
 # Show help
 help:
 	@echo "Available targets:"
 	@echo "  build-wasm : Build WASM package for Node.js"
-	@echo "  test-rs    : Run Rust tests (requires CZDB_SECRET)"
-	@echo "  bench-rs   : Run Rust benchmarks (requires CZDB_SECRET)"
-	@echo "  test-js    : Run JS/WASM benchmarks (requires CZDB_SECRET)"
+	@echo "  test-rs    : Run Rust tests (real files optional)"
+	@echo "  bench-rs   : Run Rust benchmarks (CZDB_KEY or CZDB_SECRET)"
+	@echo "  test-js    : Run JS/WASM benchmarks (CZDB_KEY or CZDB_SECRET)"
 	@echo "  test-all   : Run all tests"
 	@echo "  clean      : Clean build artifacts"

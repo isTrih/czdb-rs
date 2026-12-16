@@ -20,6 +20,8 @@
   <a href="https://www.cz88.net/geo-public"><strong>Get CZ88 Community Edition</strong></a> · <a href="#benchmarks">Benchmarks</a> · <a href="#quick-start">Quick start</a> · <a href="https://github.com/isTrih/czdb-rs/blob/main/README.md">中文</a>
 </p>
 
+**For AI agents** · [Look up IPs, emit JSON Lines or integrate with Rust, Node.js and Bun](AGENTS.md)
+
 ## From QQWry to CZDB, thank you to CZ88 and its contributors
 
 For many developers in China, CZ88 was the first tool they used to look up the city or network operator behind an IP address. The format has evolved from QQWry to CZDB, and the community still helps keep the data current.
@@ -40,21 +42,23 @@ CZ88 already shares [readers in several languages](https://www.cz88.net/help/com
 
 ## Benchmarks
 
-Historical Rust release results show **total time per batch**, including lookup, formatting and buffered writes. They exclude database initialization.
+Local 0.2.0 release build on Windows x64 with an i7-10700, rustc 1.100.1 and the 2026-12-09 public files. Lookup columns show nanoseconds per sample, excluding initialization and export.
 
-| Family | Lookups | Memory | BTree |
-| :--- | ---: | ---: | ---: |
-| IPv4 | 5,485 | **1.46 ms** | 1.65 ms |
-| IPv6 | 2,010 | **0.43 ms** | 0.48 ms |
+| Family and mode | Init ms | Retained heap MiB | `search` | Numeric | `search` plus explicit copy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| IPv4 Memory | 37.980 | 24.97 | 28.82 | 14.87 | 87.78 |
+| IPv4 BTree | 0.031 | 30.74 | 137.35 | 106.28 | 258.71 |
+| IPv6 Memory | 15.313 | 11.31 | 38.65 | 26.31 | 98.31 |
+| IPv6 BTree | 0.020 | 17.69 | 107.82 | 96.20 | 162.29 |
 
-Historical WASM default-mode times were **8.75 ms** for IPv4 and **1.51 ms** for IPv6. The two scripts time different operations. Hardware and database versions were not recorded.
+The table reports medians across three runs. Each run uses two warmups and nine timed rounds for lookups and seven rounds for initialization, excluding file I/O. Heap figures sum buffer capacities and exclude allocator overhead. For 100,000 randomly sampled record starts, numeric Memory lookups took 107.44 ns for IPv4 and 154.91 ns for IPv6. IPv4 varied from 102.26 to 124.31 ns across runs.
 
 [Run the benchmark locally](#local-verification) with the [IPv4](https://github.com/isTrih/czdb-rs/blob/main/tests/IPV4.txt) and [IPv6](https://github.com/isTrih/czdb-rs/blob/main/tests/IPV6.txt) samples to measure your setup.
 
 ## Quick start
 
 1. Get the database files and matching key from [CZ88 Community Edition](https://www.cz88.net/geo-public). The examples read from `czdb/` in the current working directory.
-2. Set the `CZDB_SECRET` environment variable. Keep the key out of source control.
+2. Set `CZDB_KEY` or `CZDB_SECRET` in the environment. Keep the key out of source control.
 3. Create one searcher per address family and reuse it. Dual-stack applications need both files.
 
 | Family | File | Example address |
@@ -69,13 +73,12 @@ cargo add czdb-rs
 ```
 
 ```rust
-use czdb_rs::searcher::DbSearcher;
-use std::{env, fs};
+use czdb_rs::DbSearcher;
+use std::env;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let key = env::var("CZDB_SECRET")?;
-    let data = fs::read("czdb/cz88_public_v4.czdb")?;
-    let db = DbSearcher::new(data, &key)?;
+    let key = env::var("CZDB_KEY").or_else(|_| env::var("CZDB_SECRET"))?;
+    let db = DbSearcher::from_file("czdb/cz88_public_v4.czdb", &key)?;
 
     for ip in ["8.8.8.8", "1.1.1.1"] {
         println!("{ip}\t{}", db.search(ip)?);
@@ -83,6 +86,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 ```
+
+The examples use the 0.2.0 APIs in this checkout. To test locally before publication, use a Cargo path dependency and import the JS module from `pkg/czdb_rs.js` after `make build-wasm`. Version 0.2.0 requires Rust 1.88 or later. `search` now returns `Result<&str, CzdbError>`. Call `db.search(ip)?.to_owned()` only when the result must outlive the searcher.
+
+| Input or use case | Method |
+| --- | --- |
+| IP string | `db.search("8.8.8.8")?` |
+| Parsed address | `db.search_ip(ip)?`, `db.search_v4(v4)?`, `db.search_v6(v6)?` |
+| Numeric address in network order | `db.search_u32(0x08080808)?`, `db.search_u128(1)?` |
+| Reuse a String | `db.search_into(ip, &mut out)?` replaces the contents on success |
+
+Single lookups borrow their results. For numeric addresses, `search_u32` and `search_u128` skip parsing. Geographic columns are joined at initialization. Memory caches repaired UTF-8 at load time. For public files, BTree scans and caches repairs only when it encounters invalid UTF-8.
 
 ### Node.js / Bun · WebAssembly
 
@@ -95,14 +109,16 @@ npm install czdb-rs
 import { readFileSync } from "node:fs";
 import { CzdbSearcher } from "czdb-rs";
 
-const key = process.env.CZDB_SECRET;
-if (!key) throw new Error("CZDB_SECRET is required");
+const key = process.env.CZDB_KEY || process.env.CZDB_SECRET;
+if (!key) throw new Error("Set CZDB_KEY or CZDB_SECRET");
 
 const data = readFileSync("czdb/cz88_public_v4.czdb");
 const db = new CzdbSearcher(data, key);
 try {
   console.log(db.search("8.8.8.8"));
-  console.log(db.search_batch(["1.1.1.1", "8.8.4.4"]));
+  console.log(db.search_u32(0x08080808));
+  console.log(db.search_batch("1.1.1.1\n8.8.4.4"));
+  console.log(db.search_batch_u32(new Uint32Array([0x01010101, 0x08080404])));
 } finally {
   db.free();
 }
@@ -112,26 +128,27 @@ try {
 
 - **Match** — `search` returns a region string. Fields depend on the database. The repository sample maps `1.0.1.0` to `中国–福建\t电信`, where `\t` represents a tab.
 - **Miss** — `search` returns `"Unknown"`. A malformed IP or an address family mismatch returns `Err` in Rust and throws in JavaScript.
-- **Batch** — `search_batch` preserves input order and returns `"Error"` for each failed lookup. Use `search` for detailed errors.
+- **Batch** — `search_batch` accepts a single LF- or CRLF-separated string. `search_batch_u32` accepts a `Uint32Array`. Both return an LF-separated string in input order with `"Error"` for failed lookups.
 
 ## Search modes
 
-Both modes keep the entire database in memory. They differ in the extra index they build.
+Memory rebuilds a compact index and releases the original index bytes. BTree retains the entire file and builds a small block index for fast startup. In Rust, `db.heap_bytes()` reports retained buffer capacity.
 
 | Mode | Index | Rust | JavaScript |
 | --- | --- | --- | --- |
-| Memory (default) | Binary search over the start addresses of all IP ranges | `DbSearcher::new(data, &key)?` | `new CzdbSearcher(data, key)` |
-| BTree | Search a smaller block index, then binary search within a block | `DbSearcher::with_mode(data, &key, SearchMode::BTree)?` | `CzdbSearcher.new_with_mode(data, key, 1)` |
+| Memory (default) | Adaptive prefix tables and compact ranges | `DbSearcher::new(data, &key)?` | `new CzdbSearcher(data, key)` |
+| BTree | Search a smaller block index, then binary search within a block | `DbSearcher::with_mode(data, &key, SearchMode::BTree)?` | `new CzdbSearcher(data, key, 1)` |
 
 Import `czdb_rs::searcher::SearchMode` for BTree in Rust. In JavaScript, `db.search_mode()` returns `0` for Memory or `1` for BTree.
 
 ## Local verification
 
-With both databases and `CZDB_SECRET` in place, run these commands from the repository root.
+Synthetic tests run without a key. With both files in `czdb/` and `CZDB_KEY` or `CZDB_SECRET` in the environment or root `.env`, the suite also checks every record boundary, block start, sample and 100,000 random addresses per family.
 
 ```bash
-cargo test --test test_search
-cargo test --release --test bench_rust bench_all_modes -- --exact --nocapture
+cargo test --release -- --nocapture
+cargo test --release --test bench_rust -- --ignored --nocapture
+make test-js
 ```
 
-The benchmark overwrites the corresponding Rust results under `tests/output/`. It measures lookups, formatting and buffered writes together. Use it to compare whole batches in the same environment.
+Benchmarks report initialization, lookup and export times separately. Output goes to `target/bench/`. JS verification requires wasm-pack and Bun and checks the selected mode and both batch APIs.

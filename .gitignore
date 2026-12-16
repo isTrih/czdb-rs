@@ -1,4 +1,5 @@
 czdb/
+.env
 pkg/
 .DS_Store
 target/

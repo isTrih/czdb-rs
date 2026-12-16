@@ -1,54 +1,84 @@
 mod decrypt;
 pub mod searcher;
 
-use wasm_bindgen::prelude::*;
-use crate::searcher::{DbSearcher, SearchMode};
+pub use crate::searcher::{CzdbError, DbSearcher, IpType, SearchMode};
 
-#[wasm_bindgen]
-pub struct CzdbSearcher {
-    inner: DbSearcher,
-}
+#[cfg(target_arch = "wasm32")]
+mod wasm {
+    use super::{DbSearcher, SearchMode};
+    use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
-impl CzdbSearcher {
-    #[wasm_bindgen(constructor)]
-    pub fn new(data: &[u8], key: &str) -> Result<CzdbSearcher, JsError> {
-        let searcher = DbSearcher::new(data.to_vec(), key)
-            .map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(CzdbSearcher { inner: searcher })
-    }
-
-    /// Create with specific search mode (0=Memory, 1=BTree)
     #[wasm_bindgen]
-    pub fn new_with_mode(data: &[u8], key: &str, mode: u8) -> Result<CzdbSearcher, JsError> {
-        let search_mode = match mode {
-            0 => SearchMode::Memory,
-            1 => SearchMode::BTree,
-            _ => SearchMode::Memory,
-        };
-        let searcher = DbSearcher::with_mode(data.to_vec(), key, search_mode)
-            .map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(CzdbSearcher { inner: searcher })
+    pub struct CzdbSearcher {
+        inner: DbSearcher,
     }
 
-    pub fn search(&self, ip: &str) -> Result<String, JsError> {
-        self.inner.search(ip).map_err(|e| JsError::new(&e.to_string()))
+    fn js_error(error: super::CzdbError) -> JsError {
+        JsError::new(&error.to_string())
     }
 
-    // Batch search to reduce WASM call overhead
-    pub fn search_batch(&self, ips: Vec<String>) -> Result<Vec<String>, JsError> {
-        let mut results = Vec::with_capacity(ips.len());
-        for ip in ips {
-            results.push(self.inner.search(&ip).unwrap_or_else(|_| "Error".to_string()));
+    fn lines<'a>(
+        values: impl Iterator<Item = Result<&'a str, super::CzdbError>>,
+        capacity: usize,
+    ) -> String {
+        let mut out = String::with_capacity(capacity);
+        for (i, value) in values.enumerate() {
+            if i != 0 {
+                out.push('\n');
+            }
+            out.push_str(value.unwrap_or("Error"));
         }
-        Ok(results)
+        out
     }
 
-    /// Get current search mode (0=Memory, 1=BTree)
-    pub fn search_mode(&self) -> u8 {
-        match self.inner.search_mode() {
-            SearchMode::Memory => 0,
-            SearchMode::BTree => 1,
+    #[wasm_bindgen]
+    impl CzdbSearcher {
+        /// Default to Memory (0). Pass 1 for BTree.
+        #[wasm_bindgen(constructor)]
+        pub fn new(data: Vec<u8>, key: &str, mode: Option<u8>) -> Result<CzdbSearcher, JsError> {
+            let mode = match mode.unwrap_or(0) {
+                0 => SearchMode::Memory,
+                1 => SearchMode::BTree,
+                _ => return Err(JsError::new("Expected mode 0 (Memory) or 1 (BTree)")),
+            };
+            let inner = DbSearcher::with_mode(data, key, mode).map_err(js_error)?;
+            Ok(Self { inner })
+        }
+
+        #[wasm_bindgen(unchecked_return_type = "string")]
+        pub fn search(&self, ip: &str) -> Result<JsValue, JsError> {
+            self.inner
+                .search(ip)
+                .map(JsValue::from_str)
+                .map_err(js_error)
+        }
+
+        #[wasm_bindgen(unchecked_return_type = "string")]
+        pub fn search_u32(&self, ip: u32) -> Result<JsValue, JsError> {
+            self.inner
+                .search_u32(ip)
+                .map(JsValue::from_str)
+                .map_err(js_error)
+        }
+
+        /// One IP per line (LF or CRLF). Failed lookups become "Error".
+        pub fn search_batch(&self, ips: &str) -> String {
+            lines(ips.lines().map(|ip| self.inner.search(ip)), ips.len())
+        }
+
+        /// One IPv4 address per element. Returns LF-separated results in order.
+        pub fn search_batch_u32(&self, ips: &[u32]) -> String {
+            lines(
+                ips.iter().map(|&ip| self.inner.search_u32(ip)),
+                ips.len() * 4,
+            )
+        }
+
+        pub fn search_mode(&self) -> u8 {
+            match self.inner.search_mode() {
+                SearchMode::Memory => 0,
+                SearchMode::BTree => 1,
+            }
         }
     }
 }
